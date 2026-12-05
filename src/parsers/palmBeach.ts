@@ -9,11 +9,14 @@ interface PalmBeachModel {
     Location?: string;
     Municipality?: string;
     AddressLine1?: string;
+    AddressLine2?: string;
     AddressLine3?: string;
+    ZipCode?: string | null;
     FormattedPCN?: string;
     LegalDesc?: string;
   };
   ownerInfo?: string[];
+  structuralDetails?: { StructuralElements?: Array<{ BuildingNumber?: string | number; ElementName?: string; ElementValue?: string | number }> };
 }
 
 /**
@@ -110,7 +113,7 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
   const line1 = pd.AddressLine1?.trim();
   const line3 = pd.AddressLine3?.trim();
 
-  const location = pd.Location?.trim() || line1;
+  const location = pd.Location?.trim();
   data.siteAddress = location;
   data.street = location;
   data.municipality = pd.Municipality?.trim() || undefined;
@@ -122,12 +125,12 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
     const parts = line3.split(/\s+/);
 
     // ZIP is always first 5 digits
-    const zipSegment = parts.find((p: string) => /\d{5}/.test(p)) || "";
+    const zipSegment = parts.find((p: string) => /^\d{5}(?:-\d{4})?$/.test(p)) || "";
     const zipMatch = zipSegment.match(/\d{5}/);
     mailingZip = zipMatch ? zipMatch[0] : undefined;
 
     // City is everything before the state (FL)
-    const flIndex = parts.indexOf("FL");
+    const flIndex = parts.findIndex(p => p.toUpperCase() === "FL");
     if (flIndex > 0) {
       mailingCity = parts.slice(0, flIndex).join(" ");
     }
@@ -150,17 +153,19 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
   const streetsMatch =
     physicalStreet &&
     searchedStreet &&
-    physicalStreet === searchedStreet;
+    physicalStreet === searchedStreet &&
+    !pd.AddressLine2?.trim();
   
   // If physical matches search → use mailing city + zip
   if (streetsMatch) {
     data.city = mailingCity;
-    data.zip = mailingZip;
+    data.zip = mailingCity ? mailingZip : undefined;
   } else {
     // fallback: use physical address city/state/zip from search input
     // (these are filled later in fillPdf)
     data.city = undefined;
     data.zip = undefined;
+    data.addressWarning = "Mailing address differs from the property location or contains an additional address line. City and ZIP must be verified against the search address.";
   }
 
   /* ---------------------------------------------------------
@@ -177,5 +182,14 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
     data.legalDescription = pd.LegalDesc.replace(/\s+/g, " ").trim();
   }
 
+  // Match the year to the same building as the Building 1 sketch.
+  const year = model.structuralDetails?.StructuralElements?.find(element =>
+    String(element.BuildingNumber) === "1" &&
+    element.ElementName?.trim().toLowerCase() === "year built"
+  )?.ElementValue;
+  const yearText = String(year ?? "").trim();
+  if (/^\d{4}$/.test(yearText) && Number(yearText) >= 1000 && Number(yearText) <= new Date().getFullYear() + 1) {
+    data.yearBuilt = Number(yearText);
+  }
   return data;
 }
