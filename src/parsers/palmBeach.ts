@@ -6,6 +6,8 @@ import { normalizeOwnerNames } from "./nameUtils.js";
  */
 interface PalmBeachModel {
   propertyDetail: {
+    Location?: string;
+    Municipality?: string;
     AddressLine1?: string;
     AddressLine3?: string;
     FormattedPCN?: string;
@@ -108,8 +110,10 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
   const line1 = pd.AddressLine1?.trim();
   const line3 = pd.AddressLine3?.trim();
 
-  data.siteAddress = line1;
-  data.street = line1;
+  const location = pd.Location?.trim() || line1;
+  data.siteAddress = location;
+  data.street = location;
+  data.municipality = pd.Municipality?.trim() || undefined;
 
   let mailingCity: string | undefined = undefined;
   let mailingZip: string | undefined = undefined;
@@ -137,17 +141,16 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
   }
   
   // physical address from PA
-  const physicalStreet = normalize(line1 || "");
+  const physicalStreet = normalize(location || "");
   
-  // street from user search input (passed into parser via job)
+  // Compare site street with the address attached to the city/ZIP data.
   const searchedStreet = normalize(line1 || "");
   
-  // Palm Beach JSON does NOT provide mailing street,
-  // so we only compare physical street to search street.
+  // Do not use address-line city/ZIP when the two streets differ.
   const streetsMatch =
     physicalStreet &&
     searchedStreet &&
-    physicalStreet.includes(searchedStreet);
+    physicalStreet === searchedStreet;
   
   // If physical matches search → use mailing city + zip
   if (streetsMatch) {

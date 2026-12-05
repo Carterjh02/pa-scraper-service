@@ -12,6 +12,8 @@ import { parsePAData } from "./parsers/index.js";
  */
 export async function extractCountyAssets(page, county, address) {
   let html;
+  let sketchBuffer: Buffer | undefined;
+  let sketchWarning: string | undefined;
 
   switch (county.toLowerCase()) {
     case "broward":
@@ -19,7 +21,7 @@ export async function extractCountyAssets(page, county, address) {
       break;
 
     case "palmbeach":
-      ({ html } = await extractPalmBeachAssets(page, address));
+      ({ html, sketchBuffer, sketchWarning } = await extractPalmBeachAssets(page, address));
       break;
 
     case "saintlucie":
@@ -45,5 +47,5 @@ export async function extractCountyAssets(page, county, address) {
   // Parse HTML into structured PA data
   const parsed = parsePAData(county.toLowerCase(), html);
 
-  return { parsed };
+  return { parsed, sketchBuffer, sketchWarning };
 }

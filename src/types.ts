@@ -1,5 +1,7 @@
 export interface ParsedPAData {
     ownerName?: string;
+    municipality?: string;
+    sketchWarning?: string;
     mailingAddress?: string;
     folio?: string;
     legalDescription?: string;
