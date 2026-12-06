@@ -8,17 +8,16 @@ import { parsePAData } from "./parsers/index.js";
 
 /**
  * Unified county extraction + parsing pipeline.
- * Returns ONLY parsed fields — no HTML, no images.
+ * Returns parsed fields and optional sketch bytes for server-side storage.
  */
-export async function extractCountyAssets(page, county, address) {
+export async function extractCountyAssets(page, county, address, searchContext?: { city?: string; zip?: string }) {
   let html;
   let sketchBuffer: Buffer | undefined;
   let sketchWarning: string | undefined;
 
   switch (county.toLowerCase()) {
     case "broward":
-      ({ html } = await extractBrowardAssets(page, address));
-      break;
+      return extractBrowardAssets(page, address, searchContext);
 
     case "palmbeach":
       ({ html, sketchBuffer, sketchWarning } = await extractPalmBeachAssets(page, address));

@@ -1,5 +1,4 @@
 import { parsePalmBeachPA } from "./palmBeach.js";
-import { parseBrowardPA } from "./broward.js";
 import { parseMiamiDadePA } from "./miamiDade.js";
 import { parseSeminolePA } from "./seminole.js";
 
@@ -9,7 +8,7 @@ export function parsePAData(county, html) {
       return parsePalmBeachPA(html);
 
     case "broward":
-      return parseBrowardPA(html);
+      throw new Error("Broward parsing requires the structured parcel response, handled by the Broward scraper.");
 
     case "miamidade":
       return parseMiamiDadePA(html);
