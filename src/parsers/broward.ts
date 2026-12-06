@@ -52,14 +52,67 @@ function mailingCityZip(value: unknown): { city?: string; zip?: string } {
   return match ? { city: match[1].replace(/,$/, "").trim(), zip: match[2] } : {};
 }
 
-/** Retain all recorded owners, including trusts and companies. Format unambiguous LAST, FIRST names. */
-function formatOwner(value: string): string {
-  if (/\b(?:TR|TRUST|TRUSTEE|TRUSTEES|LLC|INC|CORP|LTD|LP|LLP|ESTATE|CO)\b/i.test(value)) return value;
-  const match = value.match(/^([^,]+),\s*([^,]+)$/);
-  if (!match) return value;
-  const last = match[1].trim();
-  const firstNames = match[2].split(/\s*&\s*/).map(name => name.trim()).filter(Boolean);
-  return firstNames.length ? `${firstNames.join(" & ")} ${last}` : value;
+// Broward returns display-order names, unlike some other counties. Keep this
+// formatter local so the existing Palm Beach and other parsers are unaffected.
+const entityPattern = /\b(?:L\.?L\.?C\.?|L\.?L\.?P\.?|L\.?P\.?|INC\.?|INCORPORATED|CORP\.?|CORPORATION|LTD\.?|LIMITED|COMPANY|CO\.?)\b/i;
+const trustPattern = /\b(?:TR|TRUST|TRUSTEE|TRUSTEES|TRUSTS|TRUSTEESHIP|TTEE|TTEES|TRSTE|TRST)\b/i;
+
+function nameTokens(value: string): string[] {
+  return value.trim().split(/\s+/).filter(token => token && !/^[A-Z]\.?$/i.test(token));
+}
+
+interface OwnerPart { first: string; last: string; literal?: string }
+
+function personalParts(value: string): OwnerPart[] {
+  const comma = value.match(/^([^,]+),\s*(.+)$/);
+  if (comma) {
+    const last = nameTokens(comma[1]).join(" ");
+    return comma[2].split(/\s*&\s*/).map(part => ({ first: nameTokens(part)[0] ?? "", last }))
+      .filter(part => part.first && part.last);
+  }
+  const groups = value.split(/\s*&\s*/).map(nameTokens).filter(parts => parts.length);
+  const final = groups[groups.length - 1];
+  const sharedLast = final && final.length >= 2 ? final[final.length - 1] : "";
+  return groups.map(parts => {
+    if (parts.length === 1) return { first: parts[0], last: sharedLast };
+    return { first: parts[0], last: parts[parts.length - 1] };
+  });
+}
+
+export function normalizeBrowardOwners(values: string[]): string | undefined {
+  const entries = values.flatMap(value => value.replace(/&amp;/gi, "&").split(/\s*;\s*/))
+    .map(value => value.trim()).filter(Boolean);
+  // Prefer explicit personal/entity entries over secondary trust designations.
+  // A trust-only record still contributes its name without the trust suffix.
+  const ordinary = entries.filter(value => !trustPattern.test(value) || entityPattern.test(value));
+  const selected = ordinary.length ? ordinary : entries;
+  const owners: OwnerPart[] = [];
+  const seen = new Set<string>();
+  for (const value of selected) {
+    const clean = value.replace(/\s+/g, " ").trim();
+    const isEntity = entityPattern.test(clean);
+    const withoutTrust = clean.split(trustPattern)[0].replace(/[ ,.;]+$/, "").trim();
+    // A non-personal trust label (e.g. EXAMPLE FAMILY TRUST) is not safely
+    // reducible to a person's first and last names; retain the label as written.
+    const parts: OwnerPart[] = isEntity ? [{ first: "", last: "", literal: clean }]
+      : /\bFAMILY\s*$/i.test(withoutTrust) ? [{ first: "", last: "", literal: withoutTrust }]
+      : personalParts(withoutTrust);
+    for (const part of parts) {
+      const display = part.literal ?? [part.first, part.last].filter(Boolean).join(" ");
+      const key = display.toUpperCase();
+      if (!display || seen.has(key)) continue;
+      seen.add(key);
+      owners.push(part);
+      if (owners.length === 2) break;
+    }
+    if (owners.length === 2) break;
+  }
+  if (!owners.length) return undefined;
+  if (owners.length === 2 && !owners.some(owner => owner.literal) && owners[0].last &&
+      owners[0].last.toUpperCase() === owners[1].last.toUpperCase()) {
+    return `${owners[0].first} & ${owners[1].first} ${owners[0].last}`;
+  }
+  return owners.map(owner => owner.literal ?? [owner.first, owner.last].filter(Boolean).join(" ")).join(" & ");
 }
 
 export function parseBrowardPA(parcel: BrowardParcel): ParsedPAData {
@@ -79,7 +132,7 @@ export function parseBrowardPA(parcel: BrowardParcel): ParsedPAData {
   const data: ParsedPAData = {
     folio,
     street,
-    ownerName: owners.length ? owners.map(formatOwner).join("; ") : undefined,
+    ownerName: normalizeBrowardOwners(owners),
     legalDescription: text(parcel.legal) || undefined,
     city: text(parcel.situsCity) || undefined,
     zip: zip5(parcel.situsZipCode),
