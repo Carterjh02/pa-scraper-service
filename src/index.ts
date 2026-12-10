@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { extractCountyAssets } from "./helpers.js";
 import { AddressMismatchError } from "./address.js";
+import { PalmBeachSearchNotice } from "./palmBeachSearch.js";
 
 const app = express();
 app.use(cors());
@@ -63,6 +64,10 @@ app.post("/pa-search", async (req, res) => {
     }
     return res.json({ status: "success", county, jobId, jobNumber, companyCode, parsed });
   } catch (error) {
+    if (error instanceof PalmBeachSearchNotice) {
+      // Expected public-search outcomes. Browser cleanup has already run; no sketch upload.
+      return res.json({ status: error.status, propertyUrl: error.propertyUrl, county, jobId, jobNumber, companyCode });
+    }
     if (error instanceof AddressMismatchError) {
       // The dedicated browser has already been closed by the inner finally.
       // No sketch upload or parsed payload accompanies this recoverable outcome.

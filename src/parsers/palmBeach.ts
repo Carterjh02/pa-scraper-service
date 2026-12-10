@@ -8,6 +8,7 @@ import { sameStreet, zip5 } from "../address.js";
 interface PalmBeachModel {
   propertyDetail: {
     Location?: string;
+    ConfidentialFlag?: string;
     Municipality?: string;
     AddressLine1?: string;
     AddressLine2?: string;
@@ -24,6 +25,10 @@ interface PalmBeachModel {
  * Parse Palm Beach Property Appraiser HTML using embedded JSON model
  * (Restored legacy logic — identical behavior to deployed version)
  */
+export class ConfidentialPalmBeachRecordError extends Error {
+  constructor() { super("Property information is confidential."); this.name = "ConfidentialPalmBeachRecordError"; }
+}
+
 export function parsePalmBeachPA(html: string): ParsedPAData {
   const data: ParsedPAData = {};
 
@@ -45,6 +50,8 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
   }
 
   const pd = model.propertyDetail || {};
+  // Defensive check: do not return any property fields if the model marks the record confidential.
+  if (pd.ConfidentialFlag?.trim().toUpperCase() === "Y") throw new ConfidentialPalmBeachRecordError();
   const owners = model.ownerInfo || [];
 
   /* ---------------------------------------------------------

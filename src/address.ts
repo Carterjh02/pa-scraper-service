@@ -38,7 +38,8 @@ export function parseStreetAddress(value: string): { street: string; unit?: stri
     // Only infer an unmarked unit after a known terminal street suffix, never a numbered route.
     const numberedRoute = /\b(?:STATE|COUNTY|US|U S|FEDERAL|INTERSTATE)\s+(?:ROAD|RD|HIGHWAY|HWY|ROUTE|RT)\b|\b(?:SR|CR|US|ROUTE|RT|HIGHWAY|HWY)\s+\d+\b/.test(street);
     if (tokens.length >= 4 && /^\d+[A-Z]?$/.test(tokens[0]) && suffixTokens.has(previous) &&
-        unitToken.test(last) && /\d/.test(last) && !numberedRoute && !qualifiers.test(street)) {
+        unitToken.test(last) && (/\d/.test(last) || (/^[A-Z]$/.test(last) && !directionTokens.has(last))) &&
+        !numberedRoute && !qualifiers.test(street)) {
       unit = tokens.pop();
       street = tokens.join(" ");
     }
