@@ -5,6 +5,7 @@ import { extractMiamiDadeAssets } from "./counties/miamiDade.js";
 import { extractSeminoleAssets } from "./counties/seminole.js";
 
 import { parsePAData } from "./parsers/index.js";
+import { formatSearchAddress } from "./address.js";
 
 /**
  * Unified county extraction + parsing pipeline.
@@ -12,27 +13,26 @@ import { parsePAData } from "./parsers/index.js";
  */
 export async function extractCountyAssets(page, county, address, searchContext?: { city?: string; zip?: string }) {
   let html;
-  let sketchBuffer: Buffer | undefined;
-  let sketchWarning: string | undefined;
+  // The remaining county adapters retain their existing lower-case search convention.
+  const legacyAddress = formatSearchAddress(address).toLowerCase();
 
   switch (county.toLowerCase()) {
     case "broward":
       return extractBrowardAssets(page, address, searchContext);
 
     case "palmbeach":
-      ({ html, sketchBuffer, sketchWarning } = await extractPalmBeachAssets(page, address));
-      break;
+      return extractPalmBeachAssets(page, address, searchContext);
 
     case "saintlucie":
-      ({ html } = await extractSaintLucieAssets(page, address));
+      ({ html } = await extractSaintLucieAssets(page, legacyAddress));
       break;
 
     case "miamidade":
-      ({ html } = await extractMiamiDadeAssets(page, address));
+      ({ html } = await extractMiamiDadeAssets(page, legacyAddress));
       break;
 
     case "seminole":
-      ({ html } = await extractSeminoleAssets(page, address));
+      ({ html } = await extractSeminoleAssets(page, legacyAddress));
       break;
 
     default:
@@ -46,5 +46,5 @@ export async function extractCountyAssets(page, county, address, searchContext?:
   // Parse HTML into structured PA data
   const parsed = parsePAData(county.toLowerCase(), html);
 
-  return { parsed, sketchBuffer, sketchWarning };
+  return { parsed, sketchBuffer: undefined, sketchWarning: undefined };
 }

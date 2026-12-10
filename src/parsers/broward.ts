@@ -1,4 +1,5 @@
 import type { ParsedPAData } from "../types.js";
+import { normalizeStreet, sameStreet, zip5 } from "../address.js";
 
 /** Fields observed in the official parcel-information response during the UI search. */
 export interface BrowardParcel {
@@ -22,29 +23,12 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
 
-/** Compare addresses without discarding house or unit numbers. */
-export function normalizeBrowardStreet(value: string): string {
-  const aliases: Record<string, string> = {
-    STREET: "ST", AVENUE: "AVE", BOULEVARD: "BLVD", ROAD: "RD",
-    DRIVE: "DR", COURT: "CT", LANE: "LN", TERRACE: "TER", PLACE: "PL",
-    CIRCLE: "CIR", HIGHWAY: "HWY", WAY: "WAY", WY: "WAY",
-    NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W",
-    NORTHEAST: "NE", NORTHWEST: "NW", SOUTHEAST: "SE", SOUTHWEST: "SW",
-    APARTMENT: "UNIT", APT: "UNIT",
-  };
-  const clean = value.toUpperCase().replace(/\./g, "").replace(/,/g, " ")
-    .replace(/\b(?:UNIT|APT|APARTMENT)\s*#\s*/g, " UNIT ")
-    .replace(/#/g, " UNIT ").replace(/\s+/g, " ").trim();
-  const unitStart = clean.search(/\b(?:UNIT|APT|APARTMENT|BLDG|BUILDING|SUITE|STE)\s/);
-  const street = unitStart < 0 ? clean : clean.slice(0, unitStart).trim();
-  const unit = unitStart < 0 ? "" : clean.slice(unitStart).replace(/^(?:APT|APARTMENT)\b/, "UNIT");
-  const normalized = street.replace(/\b(\d+)(?:ST|ND|RD|TH)\b/g, "$1")
-    .split(" ").map(token => aliases[token] ?? token).join(" ");
-  return [normalized, unit].filter(Boolean).join(" ");
-}
+/** Retained export for existing parser tests and callers. */
+export const normalizeBrowardStreet = normalizeStreet;
 
-function zip5(value: unknown): string | undefined {
-  return text(value).match(/^(\d{5})(?:-\d{4})?$/)?.[1];
+/** Broward identifiers are 12 characters, including letters for condominiums. */
+export function isBrowardFolio(value: unknown): value is string {
+  return typeof value === "string" && /^\d{6}[A-Z0-9]{2}\d{4}$/.test(value);
 }
 
 function mailingCityZip(value: unknown): { city?: string; zip?: string } {
@@ -119,7 +103,7 @@ export function parseBrowardPA(parcel: BrowardParcel): ParsedPAData {
   const folio = text(parcel.folioNumber);
   const firstLine = text(parcel.situsAddress1);
   const secondLine = text(parcel.situsAddress2);
-  if (!/^\d{12}$/.test(folio) || !firstLine) {
+  if (!isBrowardFolio(folio) || !firstLine) {
     throw new Error("Broward: parcel response is missing its folio or physical street address.");
   }
   // The audited parcel has a separate situs city and ZIP, and no second situs line.
@@ -140,7 +124,7 @@ export function parseBrowardPA(parcel: BrowardParcel): ParsedPAData {
   const warnings: string[] = [];
   const mailingStreet = text(parcel.mailingAddress1);
   const mailing = mailingCityZip(parcel.mailingAddress2);
-  if (mailingStreet && normalizeBrowardStreet(street) === normalizeBrowardStreet(mailingStreet)) {
+  if (sameStreet(street, mailingStreet)) {
     // Physical address is always authoritative. Borrow only missing city/ZIP from a matching mailing street.
     data.city ??= mailing.city;
     data.zip ??= mailing.zip;

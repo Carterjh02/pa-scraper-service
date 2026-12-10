@@ -1,5 +1,6 @@
 import type { ParsedPAData } from "../types.js";
 import { normalizeOwnerNames } from "./nameUtils.js";
+import { sameStreet, zip5 } from "../address.js";
 
 /**
  * Types for the Palm Beach JSON model
@@ -118,54 +119,17 @@ export function parsePalmBeachPA(html: string): ParsedPAData {
   data.street = location;
   data.municipality = pd.Municipality?.trim() || undefined;
 
-  let mailingCity: string | undefined = undefined;
-  let mailingZip: string | undefined = undefined;
-
-  if (line3) {
-    const parts = line3.split(/\s+/);
-
-    // ZIP is always first 5 digits
-    const zipSegment = parts.find((p: string) => /^\d{5}(?:-\d{4})?$/.test(p)) || "";
-    const zipMatch = zipSegment.match(/\d{5}/);
-    mailingZip = zipMatch ? zipMatch[0] : undefined;
-
-    // City is everything before the state (FL)
-    const flIndex = parts.findIndex(p => p.toUpperCase() === "FL");
-    if (flIndex > 0) {
-      mailingCity = parts.slice(0, flIndex).join(" ");
-    }
-  }
-
-  /* ---------------------------------------------------------
-     PARTIAL MATCH RULE
-  --------------------------------------------------------- */
-  function normalize(s: string): string {
-    return s.replace(/\s+/g, " ").trim().toUpperCase();
-  }
-  
-  // physical address from PA
-  const physicalStreet = normalize(location || "");
-  
-  // Compare site street with the address attached to the city/ZIP data.
-  const searchedStreet = normalize(line1 || "");
-  
-  // Do not use address-line city/ZIP when the two streets differ.
-  const streetsMatch =
-    physicalStreet &&
-    searchedStreet &&
-    physicalStreet === searchedStreet &&
-    !pd.AddressLine2?.trim();
-  
-  // If physical matches search → use mailing city + zip
-  if (streetsMatch) {
-    data.city = mailingCity;
-    data.zip = mailingCity ? mailingZip : undefined;
+  // This model's AddressLine1/2/3 are the mailing address. Only borrow its
+  // locality when the complete physical street (including unit) matches.
+  const line2 = pd.AddressLine2?.trim();
+  const mailingStreet = [line1, line2].filter(Boolean).join(" ");
+  const locality = line3?.match(/^(.+?)\s*,?\s+FL\s+(\d{5}(?:-\d{4}|\s+\d{4})?)$/i);
+  const matchingStreet = sameStreet(location, mailingStreet);
+  if (matchingStreet && locality) {
+    data.city = locality[1].replace(/,$/, "").trim();
+    data.zip = zip5(locality[2]);
   } else {
-    // fallback: use physical address city/state/zip from search input
-    // (these are filled later in fillPdf)
-    data.city = undefined;
-    data.zip = undefined;
-    data.addressWarning = "Mailing address differs from the property location or contains an additional address line. City and ZIP must be verified against the search address.";
+    data.addressWarning = "The mailing address does not establish the physical property city and ZIP. Verify the search locality manually.";
   }
 
   /* ---------------------------------------------------------

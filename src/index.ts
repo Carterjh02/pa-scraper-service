@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { extractCountyAssets } from "./helpers.js";
+import { AddressMismatchError } from "./address.js";
 
 const app = express();
 app.use(cors());
@@ -60,8 +61,13 @@ app.post("/pa-search", async (req, res) => {
         parsed.sketchWarning = "Property data found, but sketch storage failed.";
       }
     }
-    return res.json({ county, jobId, jobNumber, companyCode, parsed });
+    return res.json({ status: "success", county, jobId, jobNumber, companyCode, parsed });
   } catch (error) {
+    if (error instanceof AddressMismatchError) {
+      // The dedicated browser has already been closed by the inner finally.
+      // No sketch upload or parsed payload accompanies this recoverable outcome.
+      return res.json({ county, jobId, jobNumber, companyCode, ...error.correction });
+    }
     console.error(`[PA ${requestId}] PA search failed`, error);
     return res.status(500).json({ error: error instanceof Error ? error.message : "Property search failed" });
   }

@@ -1,5 +1,6 @@
 import type { Page, Response } from "playwright";
-import { normalizeBrowardStreet, parseBrowardPA, type BrowardParcel } from "../parsers/broward.js";
+import { isBrowardFolio, parseBrowardPA, type BrowardParcel } from "../parsers/broward.js";
+import { AddressMismatchError, checkPropertyAddress, formatSearchAddress } from "../address.js";
 
 const ORIGIN = "https://web.bcpa.net";
 const SEARCH_URL = `${ORIGIN}/BcpaClient/#/Record-Search`;
@@ -40,7 +41,7 @@ async function readSketch(page: Page, folio: string): Promise<Buffer> {
     return !!img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
   }, undefined, { timeout: 10000 });
   const body = await page.locator("body").innerText();
-  if (body.match(/\bSketch:\s*(\d{12})\b/i)?.[1] !== folio || !/\bBuilding:\s*1\s+of\s+\d+\b/i.test(body)) {
+  if (body.match(/\bSketch:\s*([A-Z0-9]{12})\b/i)?.[1]?.toUpperCase() !== folio || !/\bBuilding:\s*1\s+of\s+\d+\b/i.test(body)) {
     throw new Error("Broward sketch folio or building number did not match.");
   }
   // Broward provides JPEG originals. Convert the decoded image at its natural pixel size
@@ -71,7 +72,7 @@ async function readSketch(page: Page, folio: string): Promise<Buffer> {
 export async function extractBrowardAssets(page: Page, address: string, context: SearchContext = {}) {
   await page.goto(SEARCH_URL, { waitUntil: "domcontentloaded", timeout: 20000 });
   await page.locator("#txtField").waitFor({ state: "visible", timeout: 15000 });
-  await page.fill("#txtField", address);
+  await page.fill("#txtField", formatSearchAddress(address));
 
   // Listen to the site's own normal UI responses before submitting the search.
   // The audit confirms that a single result automatically loads its parcel information.
@@ -93,7 +94,7 @@ export async function extractBrowardAssets(page: Page, address: string, context:
     throw new Error("Broward: multiple property records found. Parcel selection is not supported yet; verify the property manually.");
   }
   const folio = candidates[0]?.folioNumber;
-  if (typeof folio !== "string" || !/^\d{12}$/.test(folio)) throw new Error("Broward: search result has no valid folio.");
+  if (!isBrowardFolio(folio)) throw new Error("Broward: search result has no valid folio.");
   const detail = await detailPromise;
   if (detail.error) throw new Error("Broward: parcel details did not load. Retry the search.");
   const records = detail.value?.parcelInfok__BackingField;
@@ -101,14 +102,10 @@ export async function extractBrowardAssets(page: Page, address: string, context:
     throw new Error("Broward: parcel response does not match the unique search result.");
   }
   const parsed = parseBrowardPA(records[0] as BrowardParcel);
-  if (!parsed.street || normalizeBrowardStreet(parsed.street) !== normalizeBrowardStreet(address)) {
-    throw new Error("Broward: selected parcel street does not match the requested physical address.");
-  }
-  const requestedZip = context.zip?.match(/^\d{5}/)?.[0];
-  if (requestedZip && parsed.zip && parsed.zip !== requestedZip) throw new Error("Broward: property ZIP does not match the search address.");
-  if (context.city && parsed.city && context.city.trim().replace(/\s+/g, " ").toUpperCase() !== parsed.city.toUpperCase()) {
-    throw new Error("Broward: property city does not match the search address.");
-  }
+  // Only a unique, verified physical street + unit can offer a correction.
+  // Stop before the sketch request, storage upload or database update.
+  const correction = checkPropertyAddress({ street: address, ...context }, parsed);
+  if (correction) throw new AddressMismatchError(correction);
   await page.waitForFunction(expectedFolio => {
     const panel = document.querySelector("#parcelresult.active");
     return panel?.querySelector("#folioNumberId")?.textContent?.trim() === expectedFolio
