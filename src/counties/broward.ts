@@ -1,28 +1,25 @@
 import type { Page, Response } from "playwright";
-import { isBrowardFolio, parseBrowardPA, type BrowardParcel } from "../parsers/broward.js";
-import { AddressMismatchError, checkPropertyAddress, formatSearchAddress } from "../address.js";
+import { parseBrowardPA } from "../parsers/broward.js";
+import { formatBrowardSearchAddress, readBrowardSearchPage, selectBrowardParcel, readBrowardParcel } from "../parsers/browardSearch.js";
+import { AddressMismatchError, checkPropertyAddress } from "../address.js";
 
 const ORIGIN = "https://web.bcpa.net";
-const SEARCH_URL = `${ORIGIN}/BcpaClient/#/Record-Search`;
-const SERVICE_PATH = "/BcpaClient/search.aspx/";
+const SEARCH_URL = `${ORIGIN}/bcpaclient/Record-Search`;
+const SERVICE_PATH = "/bcpaclient/api/v1/PropertySearch/";
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const MAX_PAGES = 20; // Fail safely on excessively broad searches; not a concurrency limit.
 
-interface SearchContext {
-  city?: string;
-  zip?: string;
-}
+interface SearchContext { city?: string; zip?: string }
 
 function isServiceResponse(response: Response, endpoint: string): boolean {
   const url = new URL(response.url());
   return url.origin === ORIGIN && url.pathname.toLowerCase() === `${SERVICE_PATH}${endpoint}`.toLowerCase()
-    && ["xhr", "fetch"].includes(response.request().resourceType());
+    && response.request().method() === "GET" && ["xhr", "fetch"].includes(response.request().resourceType());
 }
 
-async function readServiceResponse(response: Response) {
+async function readServiceResponse(response: Response): Promise<unknown> {
   if (!response.ok()) throw new Error(`Broward service returned HTTP ${response.status()}.`);
-  const payload = await response.json();
-  if (!payload?.d || typeof payload.d !== "object") throw new Error("Broward returned an unexpected response format.");
-  return payload.d;
+  return response.json();
 }
 
 async function readSketch(page: Page, folio: string): Promise<Buffer> {
@@ -71,52 +68,101 @@ async function readSketch(page: Page, folio: string): Promise<Buffer> {
 
 export async function extractBrowardAssets(page: Page, address: string, context: SearchContext = {}) {
   await page.goto(SEARCH_URL, { waitUntil: "domcontentloaded", timeout: 20000 });
-  await page.locator("#txtField").waitFor({ state: "visible", timeout: 15000 });
-  await page.fill("#txtField", formatSearchAddress(address));
+  const searchValue = formatBrowardSearchAddress(address);
+  const input = page.locator('bcpa-search-autocomplete input[role="combobox"]');
+  await input.waitFor({ state: "visible", timeout: 15000 });
+  await input.fill(searchValue);
 
-  // Listen to the site's own normal UI responses before submitting the search.
-  // The audit confirms that a single result automatically loads its parcel information.
-  // Catch the detail promise immediately, since no detail request occurs for some search outcomes.
-  const detailPromise = page.waitForResponse(r => isServiceResponse(r, "getParcelInformation"), { timeout: 30000 })
-    .then(readServiceResponse).then(value => ({ value, error: null as unknown }), error => ({ value: null, error }));
-  const [searchResponse] = await Promise.all([
-    page.waitForResponse(r => isServiceResponse(r, "GetData"), { timeout: 30000 }),
-    page.click("#searchButton", { timeout: 10000 }),
-  ]);
-  const search = await readServiceResponse(searchResponse);
-  const count = search.TotalAmountOfRecordsFoundk__BackingField;
-  const candidates = search.resultListk__BackingField;
-  if (count === 0) throw new Error("Broward: no property records found. Check the street address.");
-  if (!Number.isSafeInteger(count) || count < 0 || !Array.isArray(candidates)) {
-    throw new Error("Broward: unexpected property search results.");
-  }
-  if (count !== 1 || candidates.length !== 1) {
-    throw new Error("Broward: multiple property records found. Parcel selection is not supported yet; verify the property manually.");
-  }
-  const folio = candidates[0]?.folioNumber;
-  if (!isBrowardFolio(folio)) throw new Error("Broward: search result has no valid folio.");
-  const detail = await detailPromise;
-  if (detail.error) throw new Error("Broward: parcel details did not load. Retry the search.");
-  const records = detail.value?.parcelInfok__BackingField;
-  if (!Array.isArray(records) || records.length !== 1 || records[0]?.folioNumber !== folio) {
-    throw new Error("Broward: parcel response does not match the unique search result.");
-  }
-  const parsed = parseBrowardPA(records[0] as BrowardParcel);
-  // Only a unique, verified physical street + unit can offer a correction.
-  // Stop before the sketch request, storage upload or database update.
-  const correction = checkPropertyAddress({ street: address, ...context }, parsed);
-  if (correction) throw new AddressMismatchError(correction);
-  await page.waitForFunction(expectedFolio => {
-    const panel = document.querySelector("#parcelresult.active");
-    return panel?.querySelector("#folioNumberId")?.textContent?.trim() === expectedFolio
-      && !!panel.querySelector("#situsAddressId")?.textContent?.trim();
-  }, folio, { timeout: 15000 });
-
+  // Record detail responses before submitting: single results automatically open
+  // the parcel and can finish loading before the search JSON is parsed.
+  const detailResponses = new Map<string, Response>();
+  const captureDetail = (response: Response) => {
+    if (isServiceResponse(response, "PropertyInfo")) {
+      const folio = new URL(response.url()).searchParams.get("folioNumber");
+      if (folio) detailResponses.set(folio, response);
+    }
+  };
+  page.on("response", captureDetail);
+  const searchResponseFor = (response: Response, expectedPage: number) => {
+    if (!isServiceResponse(response, "Search")) return false;
+    const params = new URL(response.url()).searchParams;
+    return params.get("value")?.trim().toUpperCase() === searchValue.toUpperCase()
+      && params.get("pageNumber") === String(expectedPage);
+  };
   try {
-    const sketchBuffer = await readSketch(page, folio);
-    return { parsed, sketchBuffer, sketchWarning: undefined };
-  } catch (error) {
-    console.warn("Broward sketch retrieval failed", error);
-    return { parsed, sketchBuffer: undefined, sketchWarning: "Property data found, but the Broward Building 1 sketch could not be retrieved." };
+    const [response] = await Promise.all([
+      page.waitForResponse(r => searchResponseFor(r, 1), { timeout: 30000 }),
+      page.locator('bcpa-search-autocomplete button[aria-label="Submit Search"]').click({ timeout: 15000 }),
+    ]);
+    const first = readBrowardSearchPage(await readServiceResponse(response), 1);
+    if (!first.total) throw new Error("Broward: no property records found. Check the street address.");
+    const totalPages = Math.ceil(first.total / first.pageSize);
+    if (totalPages > MAX_PAGES) throw new Error("Broward: too many results. Enter the complete street and apartment number.");
+    const pages = [first];
+
+    // The new site uses Angular Material paginators, with one above and one
+    // below the table. Use the first visible paginator; verify each API page.
+    const changePage = async (direction: "Next" | "Previous", expectedPage: number) => {
+      const button = page.locator(`bcpa-property-table mat-paginator button[aria-label="${direction} page"]:visible`).first();
+      const [next] = await Promise.all([
+        page.waitForResponse(r => searchResponseFor(r, expectedPage), { timeout: 30000 }),
+        button.click({ timeout: 15000 }),
+      ]);
+      const result = readBrowardSearchPage(await readServiceResponse(next), expectedPage);
+      if (result.total !== first.total || result.pageSize !== first.pageSize) {
+        throw new Error("Broward: search results changed during pagination. Retry the search.");
+      }
+      // Wait for the grid to render this page before clicking another control.
+      if (result.items.length) {
+        await page.getByRole("link", { name: `Open parcel details tab for folio number ${result.items[0].folioNumber}`, exact: true })
+          .waitFor({ state: "visible", timeout: 15000 });
+      }
+      return result;
+    };
+    for (let n = 2; n <= totalPages; n++) pages.push(await changePage("Next", n));
+    const selected = selectBrowardParcel(pages, address);
+    const folio = selected.folio;
+
+    if (first.total > 1) {
+      // Scan all result pages before selecting to rule out ambiguous parcels.
+      for (let n = totalPages - 1; n >= selected.pageNum; n--) {
+        const returned = await changePage("Previous", n);
+        const original = pages[n - 1];
+        if (returned.items.map(i => `${i.folioNumber}|${i.siteAddress1}`).join("\n") !==
+            original.items.map(i => `${i.folioNumber}|${i.siteAddress1}`).join("\n")) {
+          throw new Error("Broward: search results changed before parcel selection. Retry the search.");
+        }
+      }
+      const link = page.getByRole("link", { name: `Open parcel details tab for folio number ${folio}`, exact: true });
+      if (await link.count() !== 1) throw new Error("Broward: matching parcel link is missing or ambiguous.");
+      const href = await link.getAttribute("href");
+      const target = href ? new URL(href, page.url()) : null;
+      if (!target || target.origin !== ORIGIN || target.pathname.toLowerCase() !== "/bcpaclient/record-search" || target.searchParams.get("folio") !== folio) {
+        throw new Error("Broward: unexpected parcel link.");
+      }
+      await link.click({ timeout: 15000 });
+    }
+    const detailResponse = detailResponses.get(folio) ?? await page.waitForResponse(r =>
+      isServiceResponse(r, "PropertyInfo") && new URL(r.url()).searchParams.get("folioNumber") === folio,
+      { timeout: 30000 });
+    const parsed = parseBrowardPA(readBrowardParcel(await readServiceResponse(detailResponse), folio));
+    const correction = checkPropertyAddress({ street: address, ...context }, parsed);
+    if (correction) throw new AddressMismatchError(correction);
+    await page.waitForFunction(expectedFolio => {
+      const heading = document.querySelector("bcpa-property-parcel h1");
+      return heading?.textContent?.trim() === `Property Parcel Details for ${expectedFolio}`
+        && new URL(location.href).searchParams.get("folio") === expectedFolio;
+    }, folio, { timeout: 15000 });
+
+    try {
+      // The audit confirms the legacy sketch endpoint still serves the original JPEG.
+      const sketchBuffer = await readSketch(page, folio);
+      return { parsed, sketchBuffer, sketchWarning: undefined };
+    } catch (error) {
+      console.warn("Broward sketch retrieval failed", error);
+      return { parsed, sketchBuffer: undefined, sketchWarning: "Property data found, but the Broward Building 1 sketch could not be retrieved." };
+    }
+  } finally {
+    page.off("response", captureDetail);
   }
 }

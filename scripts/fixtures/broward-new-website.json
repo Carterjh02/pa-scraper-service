@@ -1,0 +1,227 @@
+{
+  "singleCondo": {
+    "pageNum": 1,
+    "pageSize": 25,
+    "total": 1,
+    "items": [
+      {
+        "folioNumber": "484318NU0160",
+        "siteAddress1": "2161 NE 42 CT #117"
+      }
+    ]
+  },
+  "singleHouse": {
+    "pageNum": 1,
+    "pageSize": 25,
+    "total": 1,
+    "items": [
+      {
+        "folioNumber": "514010040240",
+        "siteAddress1": "2128 NW 138 TER"
+      }
+    ]
+  },
+  "gridPage1": {
+    "pageNum": 1,
+    "pageSize": 25,
+    "total": 36,
+    "items": [
+      {
+        "folioNumber": "494128DD0010",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #101"
+      },
+      {
+        "folioNumber": "494128DD0020",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #102"
+      },
+      {
+        "folioNumber": "494128DD0030",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #103"
+      },
+      {
+        "folioNumber": "494128DD0040",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #104"
+      },
+      {
+        "folioNumber": "494128DD0050",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #105"
+      },
+      {
+        "folioNumber": "494128DD0060",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #106"
+      },
+      {
+        "folioNumber": "494128DD0070",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #107"
+      },
+      {
+        "folioNumber": "494128DD0080",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #108"
+      },
+      {
+        "folioNumber": "494128DD0090",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #109"
+      },
+      {
+        "folioNumber": "494128DD0100",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #110"
+      },
+      {
+        "folioNumber": "494128DD0110",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #111"
+      },
+      {
+        "folioNumber": "494128DD0120",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #112"
+      },
+      {
+        "folioNumber": "494128DD0130",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #201"
+      },
+      {
+        "folioNumber": "494128DD0140",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #202"
+      },
+      {
+        "folioNumber": "494128DD0150",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #203"
+      },
+      {
+        "folioNumber": "494128DD0160",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #204"
+      },
+      {
+        "folioNumber": "494128DD0170",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #205"
+      },
+      {
+        "folioNumber": "494128DD0180",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #206"
+      },
+      {
+        "folioNumber": "494128DD0190",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #207"
+      },
+      {
+        "folioNumber": "494128DD0200",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #208"
+      },
+      {
+        "folioNumber": "494128DD0210",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #209"
+      },
+      {
+        "folioNumber": "494128DD0220",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #210"
+      },
+      {
+        "folioNumber": "494128DD0230",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #211"
+      },
+      {
+        "folioNumber": "494128DD0240",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #212"
+      },
+      {
+        "folioNumber": "494128DD0250",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #301"
+      }
+    ]
+  },
+  "gridPage2": {
+    "pageNum": 2,
+    "pageSize": 25,
+    "total": 36,
+    "items": [
+      {
+        "folioNumber": "494128DD0260",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #302"
+      },
+      {
+        "folioNumber": "494128DD0270",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #303"
+      },
+      {
+        "folioNumber": "494128DD0280",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #304"
+      },
+      {
+        "folioNumber": "494128DD0290",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #305"
+      },
+      {
+        "folioNumber": "494128DD0300",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #306"
+      },
+      {
+        "folioNumber": "494128DD0310",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #307"
+      },
+      {
+        "folioNumber": "494128DD0320",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #308"
+      },
+      {
+        "folioNumber": "494128DD0330",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #309"
+      },
+      {
+        "folioNumber": "494128DD0340",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #310"
+      },
+      {
+        "folioNumber": "494128DD0350",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #311"
+      },
+      {
+        "folioNumber": "494128DD0360",
+        "siteAddress1": "8135 SUNRISE LAKES BLVD #312"
+      }
+    ]
+  },
+  "condoDetail": {
+    "parcelDetails": {
+      "folioNumber": "484318NU0160",
+      "ownerName1": "CORDEIRO,ROBERTA",
+      "ownerName2": "",
+      "mailingAddress1": "2161 NE 42 CT #117",
+      "mailingAddress2": "LIGHTHOUSE POINT, FL 33064",
+      "situsCity": "LIGHTHOUSE POINT",
+      "situsZipCode": "33064",
+      "legal": "VENETIAN PARK CO-OP UNIT 117           ",
+      "situsAddress1": "2161 NE 42 COURT # 117",
+      "effectiveAge": "1963",
+      "actualAge": "1962"
+    }
+  },
+  "houseDetail": {
+    "parcelDetails": {
+      "folioNumber": "514010040240",
+      "ownerName1": "HESS,RANDOLPH S & JEANNINE S",
+      "ownerName2": "RANDOLPH S HESS & J S HESS TR",
+      "mailingAddress1": "2128 NW 138 TER",
+      "mailingAddress2": "PEMBROKE PINES, FL 33028",
+      "situsCity": "PEMBROKE PINES",
+      "situsZipCode": "33028",
+      "legal": "PEMBROKE FALLS-PHASE 4A 163-35 B LOT 24 BLK 4           ",
+      "situsAddress1": "2128 NW 138 TERRACE",
+      "effectiveAge": "2000",
+      "actualAge": "1999"
+    }
+  },
+  "gridDetail": {
+    "parcelDetails": {
+      "folioNumber": "494128DD0280",
+      "ownerName1": "BEERS,JOHANNA ",
+      "ownerName2": "",
+      "mailingAddress1": "8135 SUNRISE LAKES BLVD #304",
+      "mailingAddress2": "SUNRISE, FL 33322-1559",
+      "situsCity": "SUNRISE",
+      "situsZipCode": "33322",
+      "legal": "SUNRISE LAKES 37 CONDO UNIT 304 PER AMCDO BK/PG: 45615/1242          ",
+      "situsAddress1": "8135 SUNRISE LAKES BOULEVARD # 304",
+      "effectiveAge": "1975",
+      "actualAge": "1974"
+    }
+  }
+}

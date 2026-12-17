@@ -36,8 +36,8 @@ function mailingCityZip(value: unknown): { city?: string; zip?: string } {
   return match ? { city: match[1].replace(/,$/, "").trim(), zip: match[2] } : {};
 }
 
-// Broward returns display-order names, unlike some other counties. Keep this
-// formatter local so the existing Palm Beach and other parsers are unaffected.
+// Broward can return display-order names or LAST,FIRST (new website). Keep
+// this formatter local so other counties are unaffected.
 const entityPattern = /\b(?:L\.?L\.?C\.?|L\.?L\.?P\.?|L\.?P\.?|INC\.?|INCORPORATED|CORP\.?|CORPORATION|LTD\.?|LIMITED|COMPANY|CO\.?)\b/i;
 const trustPattern = /\b(?:TR|TRUST|TRUSTEE|TRUSTEES|TRUSTS|TRUSTEESHIP|TTEE|TTEES|TRSTE|TRST)\b/i;
 
@@ -136,10 +136,11 @@ export function parseBrowardPA(parcel: BrowardParcel): ParsedPAData {
   if (/^\d{4}$/.test(year) && Number(year) >= 1000 && Number(year) <= new Date().getFullYear() + 1) {
     data.yearBuilt = Number(year);
   }
-  // The observed response provides a millage code, not a governing municipality.
-  // A postal city is not necessarily the permitting jurisdiction. Do not guess.
-  data.municipality = text(parcel.municipality) || undefined;
-  if (!data.municipality) warnings.push("Broward municipality is not verified from the parcel record. Confirm the permitting jurisdiction manually.");
+  // Broward-specific product convention: use the physical city (or verified
+  // matching-address fallback), not an unrelated mailing address.
+  data.municipality = data.city
+    ? (/^UNINCORPORATED(?:\b|$)/i.test(data.city) ? "UNINCORPORATED" : data.city)
+    : undefined;
   if (warnings.length) data.addressWarning = warnings.join(" ");
   return data;
 }

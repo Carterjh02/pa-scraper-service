@@ -1,3 +1,4 @@
+import { extractMartinAssets } from "./counties/martin.js";
 import { extractBrowardAssets } from "./counties/broward.js";
 import { extractPalmBeachAssets } from "./counties/palmBeach.js";
 import { extractSaintLucieAssets } from "./counties/saintLucie.js";
@@ -22,6 +23,9 @@ export async function extractCountyAssets(page, county, address, searchContext?:
 
     case "palmbeach":
       return extractPalmBeachAssets(page, address, searchContext);
+
+    case "martin":
+      return extractMartinAssets(page, address, searchContext);
 
     case "saintlucie":
       ({ html } = await extractSaintLucieAssets(page, legacyAddress));
