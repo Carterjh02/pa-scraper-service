@@ -29,7 +29,10 @@ app.post("/pa-search", async (req, res) => {
       let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
       try {
         browser = await chromium.launch({ headless: true });
-        const page = await browser.newPage();
+        // Use an explicit context: Martin and St. Lucie open additional pages.
+        // browser.newPage() creates a single-page owned context instead.
+        const browserContext = await browser.newContext();
+        const page = await browserContext.newPage();
         return await extractCountyAssets(page, county, address, {
           city: typeof city === "string" ? city : undefined,
           zip: typeof zip === "string" ? zip : undefined,

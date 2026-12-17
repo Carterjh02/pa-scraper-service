@@ -28,7 +28,7 @@ for (const [index, test] of tests.entries()) {
   let browser, page;
   try {
     browser = await chromium.launch({ headless: !args.has('--headed') });
-    page = await browser.newPage();
+    page = await (await browser.newContext()).newPage();
     const result = await extractMartinAssets(page, test.street, { city: test.city, zip: test.zip }, async gis => {
       // Capture the popup before production cleanup closes it.
       await gis.screenshot({ path: path.join(folder, 'county-data.png'), fullPage: true, timeout: 5000 }).catch(() => undefined);

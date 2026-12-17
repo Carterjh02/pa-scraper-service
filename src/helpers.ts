@@ -28,8 +28,7 @@ export async function extractCountyAssets(page, county, address, searchContext?:
       return extractMartinAssets(page, address, searchContext);
 
     case "saintlucie":
-      ({ html } = await extractSaintLucieAssets(page, legacyAddress));
-      break;
+      return extractSaintLucieAssets(page, address, searchContext);
 
     case "miamidade":
       ({ html } = await extractMiamiDadeAssets(page, legacyAddress));
