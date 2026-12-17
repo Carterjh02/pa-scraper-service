@@ -1,0 +1,64 @@
+{
+  "search": {
+    "data": [
+      {
+        "propertyId": 77971,
+        "parcelId": "3420-625-0057-000-2",
+        "streetNumber": "124",
+        "startNumber": 124,
+        "preDirection": "NE",
+        "streetName": "TWYLITE",
+        "streetWay": "TER",
+        "formattedLocation": "124 NE TWYLITE TER",
+        "ownerName": "Fencl Michael E",
+        "salePrice": 360000.0,
+        "saleDate": "04/23/2020"
+      },
+      {
+        "propertyId": 77971,
+        "parcelId": "3420-625-0057-000-2",
+        "streetNumber": "124",
+        "startNumber": 124,
+        "preDirection": "NE",
+        "streetName": "TWYLITE",
+        "streetWay": "TER",
+        "formattedLocation": "124 NE TWYLITE TER",
+        "ownerName": "Fencl Silvia S",
+        "salePrice": 360000.0,
+        "saleDate": "04/23/2020"
+      }
+    ],
+    "total": 2,
+    "aggregateResults": null,
+    "errors": null
+  },
+  "card": [
+    {
+      "PropertyID": 77971,
+      "ParcelID": "3420-625-0057-000-2",
+      "SiteAddress": "124 NE TWYLITE TER",
+      "SiteCity": "Port Saint Lucie",
+      "Owner1": "Michael E Fencl",
+      "Owner2": "Silvia S Fencl",
+      "Owner3": "",
+      "Street1": "124 NE Twylite TER",
+      "Street2": "",
+      "City": "Port Saint Lucie",
+      "State": "FL",
+      "Zip": "34983-1247",
+      "Country": "UNITED STATES",
+      "LegalDescription": "PORT ST LUCIE-SECTION 26- BLK 458 LOT 12 (MAP 34/21N)  "
+    }
+  ],
+  "building": [
+    {
+      "PropertyID": 77971,
+      "BuildingID": 82376,
+      "BuildingSequence": 1,
+      "YearBlt": 1987,
+      "EffYearBlt": 1987,
+      "ImageName": "/ImageSketches/image/77/77971_82376_1.jpg",
+      "SketchName": "/ImageSketches/sketch/77/77971_82376_1.jpg"
+    }
+  ]
+}
