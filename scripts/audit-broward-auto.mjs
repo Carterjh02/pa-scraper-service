@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 // Standalone diagnostic. No app imports, production changes or Supabase access.
 // Optional first argument: the current public Broward search URL.
-const START_URL = process.argv[2] || 'https://bcpa.net/';
+const START_URL = process.argv[2] || 'https://web.bcpa.net/bcpaclient/Record-Search';
 const parsedStart = new URL(START_URL);
 if (!['http:', 'https:'].includes(parsedStart.protocol)) throw new Error('Use a public HTTP(S) URL.');
 const root = path.resolve('audit-output', `broward-auto-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 6)}`);

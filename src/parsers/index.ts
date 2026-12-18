@@ -13,8 +13,9 @@ export function parsePAData(county, html) {
     case "miamidade":
       return parseMiamiDadePA(html);
 
-    // case "saintlucie":
-    //   return parseSaintLuciePA(html);
+    case "saintlucie":
+    case "martin":
+      throw new Error("Structured county parsing is handled by its county adapter.");
 
     case "seminole":
       return parseSeminolePA(html);

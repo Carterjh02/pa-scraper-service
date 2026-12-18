@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
-import { chromium } from "playwright";
+import type { Browser } from "playwright";
+import { launchPABrowser, newPAPage } from "./browser.js";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { extractCountyAssets } from "./helpers.js";
@@ -26,13 +27,12 @@ app.post("/pa-search", async (req, res) => {
   try {
     // Keep a dedicated Chromium process per request. Release it before storage/network response work.
     const { parsed, sketchBuffer, sketchWarning } = await (async () => {
-      let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+      let browser: Browser | undefined;
       try {
-        browser = await chromium.launch({ headless: true });
+        browser = await launchPABrowser(county);
         // Use an explicit context: Martin and St. Lucie open additional pages.
         // browser.newPage() creates a single-page owned context instead.
-        const browserContext = await browser.newContext();
-        const page = await browserContext.newPage();
+        const page = await newPAPage(browser, county);
         return await extractCountyAssets(page, county, address, {
           city: typeof city === "string" ? city : undefined,
           zip: typeof zip === "string" ? zip : undefined,

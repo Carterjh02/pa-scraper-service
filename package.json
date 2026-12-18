@@ -1,22 +1,28 @@
 {
-    "name": "pa-scraper-service",
-    "version": "1.0.0",
-    "type": "module",
-    "scripts": {
-        "start": "node dist/index.js",
-        "dev": "ts-node src/index.ts",
-        "build": "tsc"
-    },
-    "dependencies": {
-        "@supabase/supabase-js": "^2.109.0",
-        "cors": "^2.8.6",
-        "express": "^4.22.2",
-        "playwright": "^1.63.0",
-        "ws": "^8.18.0"
-    },
-    "devDependencies": {
-        "@types/node": "^26.5.0",
-        "ts-node": "^10.9.2",
-        "typescript": "^5.9.3"
-    }
+  "name": "pa-scraper-service",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node dist/index.js",
+    "dev": "npm run build && node dist/index.js",
+    "build": "node scripts/clean-build.mjs && tsc",
+    "test:offline": "npm run build && node scripts/test-offline.mjs",
+    "test:live:palmbeach": "node scripts/test-county-live.mjs palmbeach",
+    "test:live:broward": "node scripts/test-county-live.mjs broward",
+    "test:live:martin": "node scripts/test-county-live.mjs martin",
+    "test:live:saintlucie": "node scripts/test-county-live.mjs saintlucie",
+    "test:live:all": "node scripts/test-county-live.mjs all"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
+    "cors": "^2.8.6",
+    "express": "^4.22.2",
+    "playwright": "^1.63.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.5.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
 }

@@ -1,11 +1,11 @@
 // Run after npm run build. Real public PA searches, no Supabase or PermitPapers writes.
 // Options: --headed (visible Chromium), --bonus (include condo), --baseline (include audit property), --baseline-only.
-import { chromium } from 'playwright';
+import { launchPABrowser, newPAPage } from '../dist/browser.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { extractMartinAssets } from '../dist/counties/martin.js';
+import { extractCountyAssets } from '../dist/helpers.js';
 import { sameStreet, AddressMismatchError } from '../dist/address.js';
 
 const args = new Set(process.argv.slice(2));
@@ -27,13 +27,9 @@ for (const [index, test] of tests.entries()) {
   console.log(`\n[${id}] ${test.street}, ${test.city} FL ${test.zip}`);
   let browser, page;
   try {
-    browser = await chromium.launch({ headless: !args.has('--headed') });
-    page = await (await browser.newContext()).newPage();
-    const result = await extractMartinAssets(page, test.street, { city: test.city, zip: test.zip }, async gis => {
-      // Capture the popup before production cleanup closes it.
-      await gis.screenshot({ path: path.join(folder, 'county-data.png'), fullPage: true, timeout: 5000 }).catch(() => undefined);
-      await writeFile(path.join(folder, 'county-data.txt'), await gis.locator('body').innerText({ timeout: 3000 })).catch(() => undefined);
-    });
+    browser = await launchPABrowser('martin', args.has('--headed'));
+    page = await newPAPage(browser, 'martin');
+    const result = await extractCountyAssets(page, 'martin', test.street, { city: test.city, zip: test.zip });
     const { parsed, sketchBuffer, sketchWarning } = result;
     const report = { requested: test, parsed, sketchWarning, sketchBytes: sketchBuffer?.length ?? 0 };
     console.log(JSON.stringify(report, null, 2));
